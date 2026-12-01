@@ -135,10 +135,13 @@ The configured upper mixed-layer boundary is approximately 50 m deep; it is
 not detected from a measured temperature profile. Descent exits its base and
 ascent enters it. Crossing `estimated_pressure` converts the configured depth
 to mbar using that shared approximation and is a boundary proxy rather than a
-sensor measurement. The GPS interpolation
-stability fallback can retain an anchor position and its epoch instead of a
-crossing estimate. Crossing `derived_time` therefore need not be the physical crossing
-epoch. Preserve this behavior and the existing interpolation model. Faster horizontal
+sensor measurement.
+
+For crossing rows, `derived_time` is the epoch of the position anchor used by
+Automaid. When the close-fix fallback applies, it equals the retained GPS fix
+time and can differ from the pressure-interpolated threshold-crossing time.
+
+Faster horizontal
 drift in the upper layer is empirical; the model imposes no fixed velocity
 ratio. Scientific context: [Nolet et al. (2024), pp. 2369, 2372](https://doi.org/10.1785/0220230377).
 
