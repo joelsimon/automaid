@@ -308,6 +308,8 @@ class GeoCSV:
 
             if cycle.descent_leave_surface_layer_date is not None and \
                     cycle.ascent_reach_surface_layer_date is not None:
+                # Shallow descent, deep water, then shallow ascent.
+                # Each tuple gives phase times, endpoint positions, and interpolation inputs.
                 segments = [
                     (cycle.descent_leave_surface_date, cycle.descent_leave_surface_layer_date,
                      cycle.descent_leave_surface_loc, cycle.descent_leave_surface_layer_loc,
