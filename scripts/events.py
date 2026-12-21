@@ -1111,10 +1111,10 @@ def write_exclusion_reports(cycles, output_path):
     with (output_path / 'gps-validation.jsonl').open('w', encoding='utf-8') as gps_file, \
             (output_path / 'excluded-waveforms.jsonl').open('w', encoding='utf-8') as waveform_file:
         for cycle in cycles:
-            cycle_reasons = getattr(cycle, 'gps_exclusion_reasons', [])
+            cycle_reasons = cycle.gps_exclusion_reasons
             rejected_fixes = []
-            for fix, reasons in getattr(cycle, 'rejected_gps', []):
-                # Strings preserve non-finite legacy missing values without
+            for fix, reasons in cycle.rejected_gps:
+                # Strings preserve non-finite source values without
                 # emitting invalid JSON or changing source GPS attributes.
                 observation = {
                     name: None if getattr(fix, name) is None else str(getattr(fix, name))
@@ -1122,20 +1122,19 @@ def write_exclusion_reports(cycles, output_path):
                 observation.update(time=timestamp(fix.date), source=fix.source,
                                    raw=fix.rawstr_dict, reasons=reasons)
                 rejected_fixes.append(observation)
-            if hasattr(cycle, 'rejected_gps'):
-                report = {
-                    'producer': setup.get_version(), 'cycle': cycle.cycle_name,
-                    'clock_eligible': cycle.gps_valid4clockdrift_correction,
-                    'location_eligible': cycle.gps_valid4location_interp,
-                    'validation_scope': 'clock_anchors',
-                    'reasons': cycle_reasons, 'rejected_fixes': rejected_fixes,
-                    'original_pre_dive_count': len(cycle.gps_before_dive or []),
-                    'original_post_dive_count': len(cycle.gps_after_dive or []),
-                    'pre_dive_sync_count': len(cycle.gps_sync_before_dive or []),
-                    'post_dive_sync_count': len(cycle.gps_sync_after_dive or [])}
-                gps_file.write(json.dumps(report, allow_nan=False) + '\n')
+            report = {
+                'producer': setup.get_version(), 'cycle': cycle.cycle_name,
+                'clock_eligible': cycle.gps_valid4clockdrift_correction,
+                'location_eligible': cycle.gps_valid4location_interp,
+                'validation_scope': 'clock_anchors',
+                'reasons': cycle_reasons, 'rejected_fixes': rejected_fixes,
+                'original_pre_dive_count': len(cycle.gps_before_dive),
+                'original_post_dive_count': len(cycle.gps_after_dive),
+                'pre_dive_sync_count': len(cycle.gps_sync_before_dive),
+                'post_dive_sync_count': len(cycle.gps_sync_after_dive)}
+            gps_file.write(json.dumps(report, allow_nan=False) + '\n')
 
-            source_events = list(cycle.events or [])
+            source_events = list(cycle.events)
             source_events.extend(event for log in cycle.logs for event in log.events)
             for event in dict.fromkeys(source_events):
                 if event.is_stanford_event:
@@ -1151,7 +1150,7 @@ def write_exclusion_reports(cycles, output_path):
                 report = {
                     'producer': setup.get_version(), 'cycle': cycle.cycle_name,
                     'reasons': reasons, 'source_mer': event.mer_binary_name,
-                    'source_event_index': getattr(event, 'source_event_index', None),
+                    'source_event_index': event.source_event_index,
                     'source_header_sha256': hashlib.sha256(event.mer_binary_header).hexdigest(),
                     'source_payload_sha256': hashlib.sha256(event.mer_binary_binary).hexdigest(),
                     'acquisition_mer': event.mer_environment_name,

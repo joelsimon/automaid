@@ -187,9 +187,10 @@ the producer's correction helper.
   can both restore rejected cycles and admit previously excluded cycles;
   assess both effects rather than assuming agreement with canonical products.
   Separate pre-dive and post-dive bounds also remain an open question. Large
-  offsets need differentiation between ordinary accumulated drift
-  and resets or loss of clock continuity. GeoCSV contains GPS offsets and applied
-  waveform corrections at different epochs. The waveform timestamps already
+  negative offsets of order one billion seconds identify resets or reboots
+  that initialize the acquisition-board clock to Unix time zero (1970).
+  Other large offsets require separate diagnosis. GeoCSV contains GPS offsets
+  and applied waveform corrections at different epochs. The waveform timestamps already
   include the correction. [Clock definitions](clock-timing-matrix.md).
 - Does zero or unavailable acquisition-clock frequency invalidate the associated
   GPS position or epoch, or only qualify the clock synchronization? Manual
@@ -212,10 +213,11 @@ the producer's correction helper.
   assessment. Acceptance limits belong to end users. The reviewed P0016 cycle
   had a 6.6 km jump over 639 seconds and a 14.7 km extrapolation of the descent
   crossing. A P0012 ascent leg extrapolated approximately 9.8 km over 8.6 hours.
-- What are the residual pre-dive offset and clock behavior during reboots?
+- What are the residual pre-dive offset and effects of reboots on recordings?
   The current recording model assumes continuity between its selected GPS
   anchors and a successful pre-dive reset. Year/month drift components use
-  approximate durations.
+  approximate durations. The acquisition-board clock resets to Unix time
+  zero (1970) during the observed reboot events.
   The normal synchronization sequence is described in
   [GPS fixes and clock synchronization](gps-clock-synchronization.md).
 - Which source sampling frequency describes acquisition for historical REQ
@@ -248,9 +250,12 @@ Repeated rows retain their source weighting. Empty GPS offsets remain missing.
 GPS clock drift is derived as the negative of the literal `clock_offset`.
 
 Offsets with magnitude at least 100,000,000 seconds are excluded from the
-histogram and retained with an explicit flag. This removes 1,634 offsets
-consistent with 1970 resets and one additional gross positive offset of about
-618.5 million seconds. This analysis cutoff is independent of production
+histogram and retained with an explicit flag. This removes 1,634 large negative
+offset representations of acquisition-board resets or reboots to Unix time
+zero (1970) and one additional gross positive offset of about 618.5 million
+seconds with an unresolved cause. The rc2 analysis includes offset
+representations from both MER and LOG GPS fixes, with repeated reports of
+the same reset. This analysis cutoff is independent of production
 eligibility and the adopted ten-second calculation bound.
 
 The retained [analysis README](</Users/jdsimon/.codex/visualizations/2026/11/17/01a1e703-ebf3-79d0-a1cc-b3e56f0a3474/clock-drift-audit-2026-11-18/README.md>)

@@ -68,7 +68,8 @@ def make_cycle(pressure=1500):
         ('9000', EPOCH + 900), ('1000', EPOCH + 990)]
     cycle.emergency_triggers = []
     cycle.events = [make_event(pressure)]
-    cycle.logs = [SimpleNamespace(events=cycle.events, log_name='synthetic.LOG')]
+    cycle.logs = [SimpleNamespace(events=cycle.events, log_name='synthetic.LOG',
+                                  pressure_mbar=cycle.pressure_mbar)]
     return cycle
 
 

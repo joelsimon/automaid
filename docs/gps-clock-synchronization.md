@@ -61,6 +61,15 @@ that synchronization on the as-yet unsynchronized pilot-board clock. The LOG
 coordinate timestamp is already synchronized and belongs to the later GPS fix.
 Other LOG message timestamps are pilot-board clock readings.
 
+An instrument reset or reboot can initialize the acquisition-board clock to
+Unix time zero (1970-01-01T00:00:00Z). At the next GPS synchronization, this
+produces a large positive GPS-minus-acquisition-board drift and a large
+negative GeoCSV `clock_offset`, on the order of one billion seconds.
+
+From automaid v4.12.0, GeoCSV reports `clock_offset` only for MER GPS rows
+and `measured_hdop` and `measured_vdop` only for LOG GPS rows, where each
+quantity is available. The GPS objects retain the original source metadata.
+
 See the [clock timing matrix](clock-timing-matrix.md) for clock-offset signs and
 waveform correction, and the [GPS parser](../scripts/gps.py) for source fields.
 

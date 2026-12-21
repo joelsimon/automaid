@@ -13,14 +13,14 @@ GPS-synchronized. See
 two-board sequence and observation provenance. For Recording
 rows, use the original recording's first sample; its `t_gps` is **estimated**
 through the existing clock-correction model. The GeoCSV names below are the
-development rc2 names; their existing source variables, values
+development rc3 names; their existing source variables, values
 and signs are unchanged.
 
 | Context | Quantity | Definition | Acquisition clock ahead: `t_mer > t_gps` | Acquisition clock behind: `t_mer < t_gps` |
 | --- | --- | --- | --- | --- |
 | GPS | `gps.clockdrift` — manual's drift | `t_gps - t_mer` | Negative | Positive |
 | GPS | `gps.mseed_time_delay` | `t_mer - t_gps` | Positive | Negative |
-| GPS GeoCSV row | `clock_offset` | `t_mer - t_gps` | Positive | Negative |
+| MER GPS GeoCSV row | `clock_offset` | `t_mer - t_gps` | Positive | Negative |
 | Recording | `event.clockdrift_correction` | Estimated `t_gps - t_mer` | Negative | Positive |
 | Recording | `event.mseed_time_correction` | Estimated `t_gps - t_mer` | Negative | Positive |
 | Waveform GeoCSV row | `time_correction_applied` | Estimated `t_gps - t_mer` | Negative | Positive |
@@ -53,8 +53,11 @@ A concrete sign check, illustrative rather than measured data:
 
 ## Serialization and verification
 
-The GeoCSV writer reads `clock_offset` from `gps.mseed_time_delay`,
-`time_correction_applied` from `event.mseed_time_correction`, and waveform
+The GeoCSV writer reads `clock_offset` from `gps.mseed_time_delay`
+only for GPS fixes sourced from MER files. LOG GPS rows leave the offset
+empty because the LOG relays the acquisition-board synchronization.
+The writer reads `time_correction_applied` from
+`event.mseed_time_correction` and waveform
 `derived_time` from the already corrected source Stats. GPS and pressure
 `measured_time` and crossing `derived_time` receive no clock correction.
 Crossing `time_correction_applied` cells are empty because no correction
@@ -101,11 +104,20 @@ position interpolation for that cycle. The existing proximity/count gate over
 synchronization entries is retained. See the
 [scientific release review](scientific-release-review.md) for remaining questions.
 
-## Observed P0008 clock offset anomalies
+## Observed acquisition-board clock resets in P0008
 
 A review on 2026-11-12 identified eight GPS fixes with anomalous negative
 offsets. Fix pairs on 2020-05-02, 2021-04-05, 2021-04-22 and 2021-07-08
-each shared an offset of about −1.59 to −1.62 billion seconds. The origin of
-these values and any effect on estimated positions or waveform corrections
-remain unresolved. Recheck the source logs and corresponding rc2 GPS fixes
-after the rebuild.
+each shared an offset of about −1.59 to −1.62 billion seconds. These offsets
+indicate an instrument reset or reboot that initializes the acquisition-board
+clock to Unix time zero (1970-01-01T00:00:00Z). At the subsequent GPS
+synchronization, the acquisition clock remains near zero while GPS time is
+approximately 1.6 billion seconds since the Unix epoch. Thus
+`clock_offset = t_mer - t_gps` is large and negative. The
+corresponding `gps.clockdrift` has the opposite sign. Year and month drift
+components are converted using approximate durations.
+
+GPS fixes with offsets of this magnitude are ineligible as clock anchors
+under the existing ten-second rule.
+The effects on recordings and position estimates around individual resets
+remain to be examined.

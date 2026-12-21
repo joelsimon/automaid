@@ -141,8 +141,8 @@ similar to note 2 below, this should also probably be validated...
 
 ## GeoCSV metadata
 
-The writer emits [MERMAID GeoCSV schema 1.0.0-rc2](../mermaid-geocsv/docs/format-spec.md)
-with 18 fixed columns, five row types, six-digit UTC timestamps and empty
+The writer emits [MERMAID GeoCSV schema 1.0.0-rc3](docs/geocsv.md)
+with 21 fixed columns, five row types, six-digit UTC timestamps and empty
 missing cells. Recording times already include their clock correction.
 Version v4.11.3 requires the original pre-dive and post-dive clock anchors to
 have valid frequencies and absolute clock drifts below ten seconds. Other

@@ -155,7 +155,7 @@ class GeoCSV:
 
         # Canonical GeoCSV 2.0 container and MERMAID application-profile comments.
         self.dataset_comment = ['# dataset: GeoCSV 2.0']
-        self.schema_comment = ['# schema: MERMAID GeoCSV v1.0.0-rc2']
+        self.schema_comment = ['# schema: MERMAID GeoCSV v1.0.0-rc3']
         self.created_comment = ['# created: ' + self.creation_datestr]
         self.instrument_comment = ['# instrument: ' + self.station_name]
         self.description_comment = ['# description: Mobile Earthquake Recorder in Marine Areas by Independent Divers (MERMAID) hydrophone metadata (http://earthscopeoceans.org)']
@@ -179,6 +179,8 @@ class GeoCSV:
             'unitless',
             'degrees_north',
             'degrees_east',
+            'unitless',
+            'unitless',
             'degrees_north',
             'degrees_east',
             'mbar',
@@ -186,7 +188,8 @@ class GeoCSV:
             'hertz',
             'unitless',
             'seconds',
-            'seconds'
+            'seconds',
+            'unitless'
         ]
         self.field_type_comment = [
             # Keyword and first value must be together so that csvwriter does
@@ -206,9 +209,12 @@ class GeoCSV:
             'float',
             'float',
             'float',
+            'float',
+            'float',
             'integer',
             'float',
-            'float'
+            'float',
+            'string'
         ]
 
         # Header line (single, first uncommented line after some comment(s))
@@ -223,6 +229,8 @@ class GeoCSV:
             'data_quality',
             'measured_latitude',
             'measured_longitude',
+            'measured_hdop',
+            'measured_vdop',
             'estimated_latitude',
             'estimated_longitude',
             'measured_pressure',
@@ -230,7 +238,8 @@ class GeoCSV:
             'sample_rate',
             'sample_count',
             'clock_offset',
-            'time_correction_applied'
+            'time_correction_applied',
+            'source_filename'
         ]
 
     def get_comment_lines(self):
@@ -354,12 +363,18 @@ class GeoCSV:
 
             # Loop over all GPS instances and write single line for each
             gps_rows = []
-            for gps in sorted(cycle.gps_list, key=lambda x: x.date):
-                gps_rows.append(row(type='gps', measured_time=_format_utc(gps.date),
+            for fix in sorted(cycle.gps_list, key=lambda x: x.date):
+                from_log = fix.source.endswith('.LOG')
+                from_mer = fix.source.endswith('.MER')
+                gps_rows.append(row(type='gps', measured_time=_format_utc(fix.date),
                                     network=cycle.network, station=cycle.kstnm,
-                                    measured_latitude=d6(gps.latitude),
-                                    measured_longitude=d6(gps.longitude),
-                                    clock_offset=number(gps.mseed_time_delay, 6, optional=True)))
+                                    measured_latitude=d6(fix.latitude),
+                                    measured_longitude=d6(fix.longitude),
+                                    measured_hdop=number(fix.hdop, 6, optional=True) if from_log else absent,
+                                    measured_vdop=number(fix.vdop, 6, optional=True) if from_log else absent,
+                                    # LOG GPSACK relays the acquisition-board offset already in MER.
+                                    clock_offset=number(fix.mseed_time_delay, 6, optional=True) if from_mer else absent,
+                                    source_filename=fix.source))
 
             return gps_rows
 
@@ -371,18 +386,22 @@ class GeoCSV:
 
             """
 
+            pressures = [(value, date, log.log_name)
+                         for log in cycle.logs for value, date in log.pressure_mbar]
+
             # Initialize a "previous" row to check for redundancies
             # This can occur when, e.g., "[SURFIN ..." and "[PRESS ..." print same info in .LOG
             # (07_5B773AF5.LOG, lines 916 and 917)
             press_rows = []
             prev_pressure_row = []
-            for pressure in sorted(cycle.pressure_mbar, key=lambda x:x[1]):
-                location = pressure_location(cycle, pressure[1])
-                pressure_row = row(type='pressure', measured_time=_format_utc(pressure[1]),
+            for value, date, source in sorted(pressures, key=lambda x: x[1]):
+                location = pressure_location(cycle, date)
+                pressure_row = row(type='pressure', measured_time=_format_utc(date),
                                    network=cycle.network, station=cycle.kstnm,
                                    estimated_latitude=d6(location.latitude) if location else absent,
                                    estimated_longitude=d6(location.longitude) if location else absent,
-                                   measured_pressure=d0(pressure[0]))
+                                   measured_pressure=d0(value),
+                                   source_filename=source)
 
                 if pressure_row != prev_pressure_row:
                     press_rows.append(pressure_row)
@@ -443,7 +462,8 @@ class GeoCSV:
                     measured_pressure=number(event.pressure_mbar, 0, optional=event.is_requested),
                     sample_rate=d6(event.obspy_trace_stats['sampling_rate']),
                     sample_count=event.obspy_trace_stats['npts'],
-                    time_correction_applied=d6(event.mseed_time_correction))
+                    time_correction_applied=d6(event.mseed_time_correction),
+                    source_filename=event.mer_binary_name)
 
                 if event.is_requested:
                     req_algo_records.append((algorithm_row, event))
@@ -463,18 +483,18 @@ class GeoCSV:
         def deduplicate_algo_event_rows(algo_records):
             """Return unique event rows and groups with conflicting event data.
 
-            Rows are deduplicated only when both the raw event header and raw
-            payload bytes are identical.  Distinct event data that render to the
-            same GeoCSV row are retained in the clash record for human review;
-            only the first such row is written so that the GeoCSV remains unique.
+            Repeated transmissions retain the first row's source filename.
+            Distinct event data that render to the same scientific fields are
+            retained in the clash record for human review; only the first such
+            row is written so that the waveform association remains unique.
             """
 
             row_variants = {}
             unique_rows = []
             for row, event in algo_records:
-                # Use the values as rendered in GeoCSV, including a stable
-                # representation of NaN, to find duplicate output rows.
-                row_key = tuple(str(value) for value in row)
+                # A repeated transmission can arrive in a different MER file.
+                # Preserve the existing scientific row key without provenance.
+                row_key = tuple(str(value) for value in row[:-1])
                 event_data = (event.mer_binary_header, event.mer_binary_binary)
                 variants = row_variants.setdefault(row_key, [])
 
@@ -502,8 +522,9 @@ class GeoCSV:
 
             with open(report_name, 'w') as report:
                 report.write('# GeoCSV event-data clashes\n\n')
-                report.write('Each group below rendered to one identical GeoCSV '
-                             'row, but its event header and/or raw data payload '
+                report.write('Each group below rendered to identical GeoCSV '
+                             'fields apart from source filename, but its event '
+                             'header and/or raw data payload '
                              'differed.  The first variant was retained in the '
                              'corresponding GeoCSV; all variants are listed here.\n')
 
@@ -528,18 +549,18 @@ class GeoCSV:
 
             common = {'type', 'network', 'station'}
             required_by_type = {
-                'gps': {'measured_time', 'measured_latitude', 'measured_longitude'},
-                'pressure': {'measured_time', 'measured_pressure'},
+                'gps': {'measured_time', 'measured_latitude', 'measured_longitude', 'source_filename'},
+                'pressure': {'measured_time', 'measured_pressure', 'source_filename'},
                 'downcrossing': {'derived_time', 'estimated_latitude',
                                  'estimated_longitude', 'estimated_pressure'},
                 'upcrossing': {'derived_time', 'estimated_latitude',
                                'estimated_longitude', 'estimated_pressure'},
                 'waveform': {'derived_time', 'location', 'channel', 'data_quality',
                              'estimated_latitude', 'estimated_longitude', 'sample_rate',
-                             'sample_count', 'time_correction_applied'},
+                             'sample_count', 'time_correction_applied', 'source_filename'},
             }
             optional_by_type = {
-                'gps': {'clock_offset'},
+                'gps': {'clock_offset', 'measured_hdop', 'measured_vdop'},
                 'pressure': {'estimated_latitude', 'estimated_longitude'},
                 'downcrossing': set(),
                 'upcrossing': set(),

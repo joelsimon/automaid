@@ -2,9 +2,11 @@
 
 # MERMAID GeoCSV production
 
-Automaid emits [MERMAID GeoCSV 1.0.0-rc2](../../mermaid-geocsv/docs/format-spec.md).
-Schema and software versions are independent. The producer header
-records the automaid version from `scripts/setup.py`.
+Automaid emits MERMAID GeoCSV 1.0.0-rc3. Schema and software versions are
+independent. The producer header records the automaid version from
+`scripts/setup.py`. Starting with v4.12.0, the writer emits 21 columns.
+The previous 18-column rc2 [consumer schema](../../mermaid-geocsv/docs/format-spec.md)
+requires a coordinated update to rc3 before publication of these outputs.
 
 ## Workflow and ownership
 
@@ -64,60 +66,72 @@ contains one entry per revalidated cycle with eligibility, original position
 counts, synchronization-entry counts, cycle reasons and rejected clock anchors.
 Its `validation_scope` is `clock_anchors`; other position inputs are not
 filtered. Numerical rejected GPS fields use strings, preserving non-finite
-legacy missing values explicitly.
+source values explicitly.
 `excluded-waveforms.jsonl` contains one entry per withheld source Event within
 its cycle. Entries include reason codes, source MER, zero-based EVENT block
 index when available, raw header and payload SHA-256, acquisition MER, LOG files,
 available times, literal source pressure in dbar, converted pressure in mbar
-and intended MiniSEED/SAC basenames when available. Old saved Event objects can
-lack the EVENT block index; their source hashes still identify the retained
-header and payload. These sidecars are local review evidence outside the rc2
-payload and publication contract.
+and intended MiniSEED/SAC basenames when available. These sidecars are local
+review evidence outside the rc3 payload and publication contract.
 
 Revalidation clears calculated event and cycle metadata before recomputing it.
-Canonical saved cycles can therefore be reprocessed into a fresh explicit
-output directory using the current calculation methods, without decoding their
-samples or writing other products. Existing saved cycles require revalidation
-to apply the new GPS policy; the GeoCSV zero-pressure guard also applies when
-writing older saved events directly. A GeoCSV-only comparison does not generate
-updated waveform files.
+Writing rc3 requires the current parsed and validated cycle objects, including
+per-LOG pressure observations and GPS eligibility metadata. Saved cycles from
+the current workflow can be reprocessed into a fresh explicit output directory
+using the current calculation methods, without decoding their samples or
+writing other products. A GeoCSV-only comparison does not generate updated
+waveform files.
 
 ## Scientific source rules
 
 Waveform `derived_time` is the corrected first-sample epoch in the source trace
 Stats. `time_correction_applied` is `event.mseed_time_correction`, already added
-to the uncorrected start. GPS `clock_offset` is
+to the uncorrected start. MER GPS `clock_offset` is
 `gps.mseed_time_delay = -gps.clockdrift`.
 Never apply the correction a second time. See the [clock matrix](clock-timing-matrix.md).
 Each MER or LOG GPS row retains its own source position epoch and coordinates.
-Both epochs are GPS-synchronized under normal instrument operation. The
-`clock_offset`, when available, describes the earlier acquisition-board
-synchronization for both corresponding GPS observations.
+Both epochs are GPS-synchronized under normal instrument operation.
+The `clock_offset`, when available, is emitted only on the MER GPS row
+corresponding to the acquisition-board synchronization. The later LOG GPS
+row carries its own `measured_hdop` and `measured_vdop` when available.
+Both dilution-of-precision fields are unitless floats.
 See [GPS fixes and clock synchronization](gps-clock-synchronization.md).
 Six-digit UTC formatting rounds to the nearest microsecond with decimal ties
 to even; display width does not establish clock accuracy.
 
-The rc2 column order is:
+The v4.12.0 producer field declarations and column order are:
 
 ```csv
-type,measured_time,derived_time,network,station,location,channel,data_quality,measured_latitude,measured_longitude,estimated_latitude,estimated_longitude,measured_pressure,estimated_pressure,sample_rate,sample_count,clock_offset,time_correction_applied
+# field_unit: unitless,iso8601,iso8601,unitless,unitless,unitless,unitless,unitless,degrees_north,degrees_east,unitless,unitless,degrees_north,degrees_east,mbar,mbar,hertz,unitless,seconds,seconds,unitless
+# field_type: string,datetime,datetime,string,string,string,string,string,float,float,float,float,float,float,float,float,float,integer,float,float,string
+type,measured_time,derived_time,network,station,location,channel,data_quality,measured_latitude,measured_longitude,measured_hdop,measured_vdop,estimated_latitude,estimated_longitude,measured_pressure,estimated_pressure,sample_rate,sample_count,clock_offset,time_correction_applied,source_filename
 ```
 
 `type` is `gps`, `pressure`, `downcrossing`, `upcrossing` or `waveform`.
 GPS and pressure rows use `measured_time`; crossings and waveforms use
 `derived_time`. Only GPS rows have measured coordinates. The writer retains
 the waveform's source Location string, including `00`. Sensor and MERMAID model
-descriptions and the former sea-level Elevation field are absent from rc2.
+descriptions and the former sea-level Elevation field are absent from rc3.
 
 | Row type | Populated scientific fields |
 | --- | --- |
-| `gps` | `measured_time`, measured coordinates, optional `clock_offset` |
+| `gps` | `measured_time`, measured coordinates, optional `clock_offset` (MER) or `measured_hdop` and `measured_vdop` (LOG) |
 | `pressure` | `measured_time`, `measured_pressure`, optional estimated coordinates |
 | `downcrossing`, `upcrossing` | `derived_time`, estimated coordinates and pressure; `time_correction_applied` is empty |
 | `waveform` | `derived_time`, estimated coordinates, `location`, `channel`, `data_quality`, `sample_rate`, `sample_count`, `time_correction_applied`; measured pressure is required for DET and optional for REQ |
 
 Every row retains its source `network` and `station`. Blank cells indicate
 unavailable or inapplicable values; no zero is inferred for missing pressure.
+The final `source_filename` column is a unitless string containing the
+original MER or LOG basename, including its extension. GPS rows use the
+source GPS object's filename and waveform rows use the MER file containing
+the event binary. Pressure observations are parsed into each `Log` object
+alongside its `log_name` when the cycle is built. The cycle's aggregated
+pressure list retains its original value and epoch pairs for scientific
+calculations. GeoCSV reads observations directly from the `Log` objects and
+uses their filenames. Source filenames are required for GPS, pressure and
+waveform rows. Derived crossing rows have no single source file and leave the
+cell empty.
 
 Recording sampling frequency comes from the assigned acquisition-dive
 `ENVIRONMENT/TRUE_SAMPLE_FREQ FS_Hz`, with the product's decimation applied.
@@ -171,7 +185,10 @@ returned epoch; the retained-anchor fallback is preserved.
 ## Ordering, deduplication and review
 
 The writer sorts chronologically. Identical raw event headers and payloads
-are deduplicated. Distinct raw events that render one identical row are saved
+are deduplicated. Waveform deduplication compares the scientific row fields,
+excluding `source_filename`, so repeat transmissions in different MER files
+retain the first emitted row's source filename and one association target.
+Distinct raw events that render identical scientific fields are saved
 in adjacent `geo_DET_REQ-CLASHES.md`, `geo_DET-CLASHES.md` or
 `geo_REQ-CLASHES.md` reports; the CSV contains the first rendered row.
 Review clashes without silently changing source values or sampling-frequency
@@ -250,7 +267,7 @@ metadata and `ev*` projections remain outside package scope.
 
 From v4.9.2, GeoCSV collects GPS and pressure measurements from
 every cycle, including Init and IcCycle wherever they occur. Identical repeated
-pressure log messages still produce one row. Recording and
+pressure messages from the same source LOG still produce one row. Recording and
 crossing rows are excluded from cycles whose `directory_name` contains
 `IcCycle` or `Init`, case-insensitively. IcCycle derived outputs use preliminary
 location inputs; Init derived outputs are excluded as a precaution. Recording
@@ -292,10 +309,12 @@ products or establish new corpus acceptance.
 ## PPHC header and testing schema
 
 The development writer emits dataset-first GeoCSV 2.0 with `schema: MERMAID
-GeoCSV v1.0.0-rc2`, padded comment keywords, unquoted comma/LF declarations and
+GeoCSV v1.0.0-rc3`, padded comment keywords, unquoted comma/LF declarations and
 producer/publisher/hoster/consumer project descriptions. `references` is reserved
-for the describing paper and omitted until its DOI exists. The rc2 workflow uses consumer 0.30.0
-and publisher 0.9.0 with validation report schema 6.
+for the describing paper and omitted until its DOI exists. The prior
+18-column rc2 publication uses consumer 0.30.0 and publisher 0.9.0 with
+validation report schema 6.
 
-Create a fresh candidate from the completed processed rebuild and validate all
-original waveform pairs using the [publisher workflow](../../mermaid-publisher/docs/geocsv/workflow.md).
+After synchronizing the consumer with the 21-column rc3 layout, create a fresh
+candidate from the completed processed rebuild and validate all original
+waveform pairs using the [publisher workflow](../../mermaid-publisher/docs/geocsv/workflow.md).

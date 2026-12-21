@@ -41,6 +41,7 @@ class Log:
     gps_list_from_log = []
     gps_list_from_mermaid = []
     gps_list = []
+    pressure_mbar = None
     mer_environment = None
     mer_environment_name = None
     mer_environment_name_exists = False
@@ -79,6 +80,9 @@ class Log:
         self.len_days = self.len_secs / (60*60*24.)
         # get gps list from log file
         self.gps_list_from_log = gps.get_gps_from_log_content(self.log_name, log_content)
+        # Gauge water pressure may appear in PRESS or SURFIN messages.
+        # The closing bracket excludes battery measurements preceding P.
+        self.pressure_mbar = utils.find_timestamped_values(r"\]P\s*(\+?\-?\d+)mbar", self.log_content)
         # Find external pressure offset
         # Commanded as "p2t qm!offset ??? "in .cmd file
         # Reported as "...p2t37: ??x????s, offset ???mbar" in .LOG file
@@ -376,13 +380,8 @@ class Cycle:
                 self.last_p2t_log_name = log.log_name
                 break
 
-        # Compile gauge water-pressure observations in mbar.
-        # Run some verifications like we do for GPS to check for redudancies?
-        # I do not know if pressure values are repeated over fragmented LOGs...
-        # DO NOT DO: `('\[PRESS ,\s*\d+\]P\s*(\+?\-?\d+)mbar', self.cycle_content)`
-        # because "P.*mbar" is a valid pressure, even if prefixed with "[SURFIN, ..."
-        # Add \] before P to delete log when battery measurement are done (for new buoys)
-        self.pressure_mbar = utils.find_timestamped_values(r"\]P\s*(\+?\-?\d+)mbar", self.cycle_content)
+        # Compile the pressure observations in LOG order for the dive calculation.
+        self.pressure_mbar = [pressure for log in self.logs for pressure in log.pressure_mbar]
 
         # Check if the .CYCLE corresponds to float initialization
         if self.cycle_nb == 0 :
