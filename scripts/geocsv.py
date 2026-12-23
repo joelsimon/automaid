@@ -718,7 +718,7 @@ class GeoCSV:
         with open(basename+'_DET_REQ.csv', 'w', encoding='utf-8', newline='') as csvfile_det_req, \
              open(basename+'_DET.csv', 'w', encoding='utf-8', newline='') as csvfile_det, \
              open(basename+'_REQ.csv', 'w', encoding='utf-8', newline='') as csvfile_req, \
-             open(Path(filename).with_name('outside_filterDate_gps.geocsv'), 'w', encoding='utf-8', newline='') as csvfile_outside:
+             open(Path(filename).with_name('outside_filterDate_gps.csv'), 'w', encoding='utf-8', newline='') as csvfile_outside:
 
             # Define writer objects for normal output and the outside-window sidecar.
             # https://stackoverflow.com/questions/3191528/csv-in-python-adding-an-extra-carriage-return-on-windows

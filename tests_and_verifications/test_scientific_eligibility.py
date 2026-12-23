@@ -189,7 +189,10 @@ class ScientificEligibilityTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 GeoCSV('452.020-P-9999', [cycle],
                        '2024-01-02T00:00:00.000000Z', 50).write(temporary + '/geo.csv')
-            for path in Path(temporary).glob('geo_*.csv'):
+            self.assertEqual({path.name for path in Path(temporary).glob('*.csv')},
+                             {'geo_DET_REQ.csv', 'geo_DET.csv', 'geo_REQ.csv',
+                              'outside_filterDate_gps.csv'})
+            for path in Path(temporary).glob('*.csv'):
                 with path.open() as handle:
                     rows = list(csv.DictReader(line for line in handle if not line.startswith('#')))
                 self.assertFalse(any(row['type'] == 'waveform' for row in rows))

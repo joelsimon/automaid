@@ -5,8 +5,8 @@
 Automaid emits MERMAID GeoCSV 1.0.0-rc3. Schema and software versions are
 independent. The producer header records the automaid version from
 `scripts/setup.py`. Starting with v4.12.0, the writer emits 21 columns.
-The previous 18-column rc2 [consumer schema](../../mermaid-geocsv/docs/format-spec.md)
-requires a coordinated update to rc3 before publication of these outputs.
+The current [consumer schema](../../mermaid-geocsv/docs/format-spec.md) supports
+this rc3 layout.
 
 ## Workflow and ownership
 
@@ -287,8 +287,8 @@ No additional GPS or pressure observations are inferred.
 
 Excluded formatted rows from the combined DET/REQ dataset are written, sorted
 and deduplicated under the existing row rules, to
-`outside_filterDate_gps.geocsv` beside the normal files. It has the full schema
-header, creation identity and producer description. Console counts identify excluded
+`outside_filterDate_gps.csv` beside the normal files (as of v4.12.1). It has
+the full schema header, creation identity and producer description. Console counts identify excluded
 row types. It includes rows outside either the deployment window or
 retained GPS span; Init/IcCycle derived rows are never collected into either
 output. With no GPS in the deployment window, the normal files are recordless
