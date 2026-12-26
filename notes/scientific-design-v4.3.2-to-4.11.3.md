@@ -216,7 +216,7 @@ network/station per file. Non-finite required values raise. Pressure observation
 can be signed; waveform and crossing pressures must be nonnegative.
 
 Sources: [present writer](../scripts/geocsv.py),
-[rc2 schema](../../mermaid-geocsv/docs/format-spec.md), and baseline
+[rc2 schema](https://github.com/Bathymetrix/mermaid-geocsv/blob/fb1489aee434d8c257ba0a95fe943a5481e88f22/docs/format-spec.md), and baseline
 `git show v4.3.2:scripts/geocsv.py`.
 
 ### Modeled pressure positions and waveform consistency
@@ -472,7 +472,7 @@ relevant contracts at consumer `fb1489aee434d8c257ba0a95fe943a5481e88f22`,
 publisher `0d6cc0a6968e9b712fc5a71bc029164625581d96`, and site
 `16a8e343852c309b2f84dafd1c1337c5146dbc73`. These repositories were read-only
 references for this comparison. Relevant references are the
-[consumer schema](../../mermaid-geocsv/docs/format-spec.md),
+[consumer schema](../../mermaid-geocsv/reference/format-spec.md),
 [publisher contract](../../mermaid-publisher/docs/geocsv/contract.md) and
 [site hosting status](../../bathymetrix-site/docs/geocsv-hosting.md).
 

@@ -5,7 +5,7 @@
 Automaid emits MERMAID GeoCSV 1.0.0-rc3. Schema and software versions are
 independent. The producer header records the automaid version from
 `scripts/setup.py`. Starting with v4.12.0, the writer emits 21 columns.
-The current [consumer schema](../../mermaid-geocsv/docs/format-spec.md) supports
+The current [consumer schema](../../mermaid-geocsv/reference/format-spec.md) supports
 this rc3 layout.
 
 ## Workflow and ownership
@@ -27,7 +27,7 @@ this rc3 layout.
 See the [publication contract](../../mermaid-publisher/docs/geocsv/contract.md),
 [maintainer workflow](../../mermaid-publisher/docs/geocsv/workflow.md),
 [hosting runbook](../../bathymetrix-site/docs/geocsv-hosting.md) and
-[association reference](../../mermaid-geocsv/docs/obspy-association.md).
+[association reference](../../mermaid-geocsv/reference/association-details.md).
 Hosted data remain testing only; scientific acceptance does not authorize
 production activation. [Publication evidence](../../mermaid-publisher/docs/geocsv/evidence.md)
 identifies the validated artifacts and their software.
@@ -234,7 +234,7 @@ Stored microseconds and six-decimal rates do not independently establish
 measurement accuracy. Rate computed from ObsPy's rate-derived endtime is
 not independent evidence.
 
-The [fixture evidence](../../mermaid-geocsv/data/fixtures/schema-1.0.0-rc2/README.md)
+The [fixture evidence](https://github.com/Bathymetrix/mermaid-geocsv/blob/fb1489aee434d8c257ba0a95fe943a5481e88f22/data/fixtures/schema-1.0.0-rc2/README.md)
 supports the current agreement criterion for the checked sample. It does not
 settle raw-MER precision across producers and instrument generations. Reading
 preserves supplied rates; upstream corrections belong in the producer.
@@ -251,7 +251,7 @@ Do not generalize those claims across the archive.
 Check source MER classification and scale for the non-20-Hz DET.WLT2 example;
 the processed-header audit did not independently inspect every raw MER header.
 Preserve historical location codes as source evidence. The
-[product reference](../../mermaid-geocsv/docs/mermaid-data-quality.md) distinguishes requested RAW events
+[product reference](../../mermaid-geocsv/reference/mermaid-data-quality.md) distinguishes requested RAW events
 from recovered continuous-buffer data.
 
 Resolve the missing P0006 buffer average rate and verify the P0023 value and

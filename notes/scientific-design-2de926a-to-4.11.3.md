@@ -373,7 +373,7 @@ orientation headers likewise express conventions rather than measurements
 of an instrument's orientation; a hydrophone pressure channel is scalar.
 
 Sources: [producer SAC headers](../scripts/events.py),
-[rc2 schema](../../mermaid-geocsv/docs/format-spec.md), and
+[rc2 schema](https://github.com/Bathymetrix/mermaid-geocsv/blob/fb1489aee434d8c257ba0a95fe943a5481e88f22/docs/format-spec.md), and
 [publisher SAC verification](../../mermaid-publisher/docs/geocsv/sac-verification.md).
 
 ### 7 BIN database version selection can violate its declared maximum
@@ -666,7 +666,7 @@ Historical sources are reproducible with `git show 2de926a:<path>`:
 | `scripts/bin/V103EC_Sources/icdf24.c` | Edge-corrected inverse transform kernel | [V103EC kernel](../scripts/src/V103EC/icdf24.c) |
 
 Current [producer rules](../docs/geocsv.md),
-[consumer schema](../../mermaid-geocsv/docs/format-spec.md),
+[consumer schema](../../mermaid-geocsv/reference/format-spec.md),
 [publication contract](../../mermaid-publisher/docs/geocsv/contract.md) and
 [hosting status](../../bathymetrix-site/docs/geocsv-hosting.md) define the current
 workflow. They describe implemented contracts and remaining questions; their
